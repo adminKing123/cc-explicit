@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://lh3.google.com">
+<link rel="preconnect" href="https://veliho8037lanvoscom.pythonanywhere.com">
+<title>Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{--bg:#fff3f7;--fg:#3d0a25;--tile:#ffd9e7;--glass:#ffffffd9;--ac:#d6105f;--soft:#ffe3ee;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#190610;--fg:#ffe6f0;--tile:#3a1128;--glass:#2b0b1dde;--ac:#ff5c9d;--soft:#41122c}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--fg);font:15px Outfit,system-ui,sans-serif;padding-bottom:100px}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+svg{width:20px;height:20px}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 14px 12px;background:var(--glass);backdrop-filter:blur(14px)}
+.name{flex:1;min-width:0}
+h1{font-size:28px;font-weight:800;line-height:1;white-space:nowrap}
+#sub{font-size:13px;opacity:.7;margin-top:4px}
+.ib{width:44px;height:44px;border-radius:15px;background:var(--soft);flex:none}
+.ib.on{background:var(--ac);color:#fff}
+.liked svg{fill:currentColor}
+#grid{display:grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:6px;padding:6px;max-width:1200px;margin:auto}
+.cell{content-visibility:auto;aspect-ratio:1;background:var(--tile);border-radius:14px;overflow:hidden;position:relative}
+.cell img{width:100%;height:100%;object-fit:cover;opacity:0;transition:scale .2s}
+.cell img.ok{opacity:1}
+.cell.bad::after{content:"Tap to retry";position:absolute;inset:0;display:grid;place-items:center;font-size:12px}
+.cell.sel{box-shadow:0 0 0 3px var(--ac)}
+.cell.sel img{scale:.84;border-radius:12px}
+.cell.sel::before{content:"✓";position:absolute;z-index:1;top:6px;left:6px;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800}
+#msg{text-align:center;padding:60px 24px;font-size:17px}
+#selbar{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:auto;display:flex;justify-content:space-around;padding:8px;border-radius:24px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 10px 30px #0004}
+#selbar button,.acts button{min-width:70px;padding:8px;border-radius:16px;font-size:12px}
+#view{position:fixed;inset:0;z-index:5;background:#12030b;color:#fff;overflow:hidden;touch-action:none;user-select:none}
+#track{display:flex;width:300%;height:100%;margin-left:-100%}
+.slide{width:33.3333%;height:100%;overflow:hidden}
+.slide img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.top,.bot{position:absolute;left:0;right:0}
+.top{top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 30px;background:linear-gradient(#000c,#0000)}
+.top .ib{background:#ffffff26;color:#fff}
+#count{font-weight:600}
+.bot{bottom:0;padding:30px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 40%)}
+#strip{display:flex;justify-content:center;gap:5px;height:54px;margin-bottom:10px}
+#strip button{width:36px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:#ffffff22;opacity:.55}
+#strip button.on{width:54px;opacity:1;outline:2px solid #ff5c9d}
+#strip img{width:100%;height:100%;object-fit:cover}
+.acts{display:flex;justify-content:space-around;max-width:460px;margin:auto;padding:4px;border-radius:24px;background:#ffffff1f;backdrop-filter:blur(12px)}
+#fav.liked{color:#ff5c9d}
+#toast{position:fixed;z-index:9;left:50%;top:80px;translate:-50% 0;padding:10px 18px;border-radius:20px;background:#d6105f;color:#fff;font-weight:600;opacity:0;pointer-events:none;white-space:nowrap}
+.spin{display:inline-block;width:44px;height:44px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--ac);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#view::before{content:"";position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;border:4px solid #fff3;border-top-color:#ff5c9d;animation:spin .8s linear infinite}
+#track{position:relative}
+</style>
+</head>
+<body>
+<header>
+  <div class="name"><h1 id="title">Photos</h1><p id="sub"></p></div>
+  <button class="ib" id="favTab" aria-label="Favourites"><i data-lucide="heart"></i></button>
+  <button class="ib" id="colsBtn" aria-label="Grid size"><i data-lucide="layout-grid"></i></button>
+  <button class="ib" id="selBtn" aria-label="Select"><i data-lucide="square-check"></i></button>
+</header>
+<div id="grid"></div>
+<div id="msg"><span class="spin" role="status" aria-label="Loading photos"></span></div>
+<div id="selbar" hidden>
+  <button id="sFav"><i data-lucide="heart"></i>Favourite</button>
+  <button id="sDown"><i data-lucide="download"></i>Download</button>
+  <button id="sCancel"><i data-lucide="x"></i>Cancel</button>
+</div>
+<div id="view" hidden>
+  <div id="track"><div class="slide"><img alt=""></div><div class="slide"><img alt="Photo"></div><div class="slide"><img alt=""></div></div>
+  <div class="top">
+    <button class="ib" id="back" aria-label="Back"><i data-lucide="arrow-left"></i></button>
+    <span id="count"></span>
+    <button class="ib" id="play" aria-label="Slideshow"><i data-lucide="play"></i></button>
+  </div>
+  <div class="bot">
+    <div id="strip"></div>
+    <div class="acts">
+      <button id="fav"><i data-lucide="heart"></i>Favourite</button>
+      <button id="rot"><i data-lucide="rotate-cw"></i>Rotate</button>
+      <button id="share"><i data-lucide="share-2"></i>Share</button>
+      <button id="down"><i data-lucide="download"></i>Download</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+// ===== Settings =====
+const BASE = "https://veliho8037lanvoscom.pythonanywhere.com";
+const MAX_PARALLEL = 6;
+const FOLDER = new URLSearchParams(location.search).get("folder_id") || "1GCsR2_bpiqW1feCSjCZqBQ95fMsgIoYt";
+
+const $ = id => document.getElementById(id);
+const full = id => `https://lh3.google.com/u/0/d/${encodeURIComponent(id)}`;
+const original = id => `${BASE}/file/${encodeURIComponent(id)}`;
+let all = [], list = [], cur = 0, selecting = false, favOnly = false;
+const selected = new Set(), cells = new Map();
+let favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]")); } catch {}
+const saveFavs = () => { try { localStorage.setItem("favs", JSON.stringify([...favs])); } catch {} };
+const icons = () => lucide.createIcons();
+icons();
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) gsap.globalTimeline.timeScale(100);
+const pop = el => gsap.fromTo(el, { scale: .7 }, { scale: 1, duration: .5, ease: "back.out(3)", clearProps: "transform" });
+function toast(text) {
+  $("toast").textContent = text;
+  gsap.killTweensOf($("toast"));
+  gsap.timeline().fromTo($("toast"), { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .25 })
+    .to($("toast"), { opacity: 0, y: -12, duration: .25 }, "+=1.4");
+}
+
+// ===== Thumbnails: Google resizes them, sized to the tile =====
+let cols = 5, shown = 0;
+const BATCH = 120, KEY = "list:" + FOLDER;
+const dpr = () => Math.min(devicePixelRatio || 1, 2);
+function thumbSize() {
+  const px = $("grid").clientWidth / cols * dpr();
+  return [120, 200, 320, 480, 640].find(n => n >= px) || 640;
+}
+const thumbURL = id => `${full(id)}=s${thumbSize()}-c-rw`;   // square crop, WebP
+
+// ===== Load queue: visible tiles only =====
+const queue = new Set();
+let active = 0;
+function done(cell) { if (cell.loading) { cell.loading = false; active--; } }
+function pump() {
+  if (!$("view").hidden) return;
+  for (const cell of queue) {
+    if (active >= MAX_PARALLEL) break;
+    queue.delete(cell); active++; cell.loading = true;
+    const img = cell.firstChild;
+    img.onload = () => {
+      done(cell); img.classList.add("ok");
+      gsap.from(img, { opacity: 0, duration: .25, clearProps: "opacity" });
+      pump();
+    };
+    img.onerror = () => {
+      done(cell); img.removeAttribute("src");
+      cell.tries = (cell.tries || 0) + 1;
+      if (cell.tries < 3) setTimeout(() => { if (cell.isConnected) { queue.add(cell); pump(); } }, 1500 * cell.tries);
+      else cell.classList.add("bad");
+      pump();
+    };
+    img.src = cell.tries ? `${full(cell.dataset.id)}=w${thumbSize()}` : thumbURL(cell.dataset.id);
+  }
+}
+function release(cell) {                     // free memory for far-away tiles
+  queue.delete(cell); done(cell);
+  const img = cell.firstChild;
+  img.onload = img.onerror = null;
+  img.removeAttribute("src"); img.classList.remove("ok");
+}
+const near = new IntersectionObserver(entries => {
+  for (const { target: c, isIntersecting } of entries) {
+    if (!isIntersecting) queue.delete(c);
+    else if (!c.firstChild.getAttribute("src") && !c.classList.contains("bad")) queue.add(c);
+  }
+  pump();
+}, { rootMargin: "300px" });
+const far = new IntersectionObserver(entries => {
+  for (const e of entries) if (!e.isIntersecting) release(e.target);
+  pump();
+}, { rootMargin: "2000px" });
+
+// ===== Grid: tiles are added in batches while scrolling =====
+function makeCell(id, i) {
+  const c = document.createElement("button");
+  c.className = "cell"; c.dataset.id = id; c.setAttribute("aria-label", "Photo " + (i + 1));
+  c.classList.toggle("sel", selected.has(id));
+  const img = c.appendChild(document.createElement("img"));
+  img.alt = ""; img.decoding = "async";
+  let timer, long = false;
+  c.onpointerdown = () => { long = false; timer = setTimeout(() => { long = true; setSelect(true); toggle(c); }, 500); };
+  c.onpointerup = c.onpointerleave = c.onpointercancel = () => clearTimeout(timer);
+  c.oncontextmenu = e => e.preventDefault();
+  c.onclick = () => {
+    if (long) return;
+    if (selecting) return toggle(c);
+    if (c.classList.contains("bad")) { c.classList.remove("bad"); c.tries = 0; queue.add(c); return pump(); }
+    openViewer(list.indexOf(id));
+  };
+  cells.set(id, c); near.observe(c); far.observe(c);
+  return c;
+}
+const sentinel = document.body.insertBefore(document.createElement("div"), $("msg"));
+sentinel.style.height = "1px";
+const moreIO = new IntersectionObserver(([e]) => { if (e.isIntersecting) more(); }, { rootMargin: "800px" });
+function more() {
+  if (shown >= list.length) return;
+  const next = list.slice(shown, shown + BATCH);
+  $("grid").append(...next.map((id, i) => makeCell(id, shown + i)));
+  shown += next.length;
+  moreIO.unobserve(sentinel); moreIO.observe(sentinel);
+}
+function render() {
+  list = favOnly ? all.filter(id => favs.has(id)) : all;
+  $("msg").hidden = list.length > 0;
+  $("msg").textContent = favOnly ? "No favourites yet. Open a photo and tap Favourite." : "This folder has no photos.";
+  $("title").textContent = selecting ? "Select" : favOnly ? "Favourites" : "Photos";
+  $("sub").textContent = selecting ? `${selected.size} selected` : `${list.length} photos`;
+}
+function rebuild() {
+  near.disconnect(); far.disconnect(); queue.clear();
+  cells.forEach(release); cells.clear();
+  $("grid").replaceChildren(); shown = 0;
+  render(); more();
+}
+const stagger = () => gsap.from([...cells.values()].filter(c => !c.hidden).slice(0, 30),
+  { opacity: 0, y: 24, scale: .9, duration: .45, stagger: .03, ease: "power3.out", clearProps: "opacity,transform" });
+function toggle(c) {
+  const id = c.dataset.id;
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  c.classList.toggle("sel", selected.has(id)); pop(c); render();
+}
+function setSelect(on) {
+  if (on === selecting) return;
+  selecting = on; $("selBtn").classList.toggle("on", on);
+  gsap.killTweensOf($("selbar"));
+  if (on) { $("selbar").hidden = false; gsap.fromTo($("selbar"), { y: 120 }, { y: 0, duration: .4, ease: "back.out(1.4)" }); }
+  else {
+    gsap.to($("selbar"), { y: 120, duration: .25, onComplete: () => $("selbar").hidden = true });
+    selected.clear(); cells.forEach(c => c.classList.remove("sel"));
+  }
+  render();
+}
+$("selBtn").onclick = () => setSelect(!selecting);
+$("sCancel").onclick = () => setSelect(false);
+$("sFav").onclick = () => {
+  if (selected.size) toast("Added to favourites");
+  selected.forEach(id => favs.add(id)); saveFavs(); setSelect(false);
+};
+$("sDown").onclick = async () => {
+  for (const id of [...selected]) { await download(id); await new Promise(r => setTimeout(r, 800)); }
+  setSelect(false);
+};
+$("favTab").onclick = () => {
+  favOnly = !favOnly;
+  $("favTab").classList.toggle("on", favOnly); $("favTab").classList.toggle("liked", favOnly);
+  pop($("favTab")); rebuild(); stagger();
+};
+$("colsBtn").onclick = () => { cols = cols === 5 ? 2 : cols + 1; $("grid").style.setProperty("--cols", cols); pop($("colsBtn"));
+  cells.forEach(c => { release(c); near.unobserve(c); near.observe(c); });
+};
+
+// ===== Viewer =====
+const view = $("view"), track = $("track"), slides = [...track.querySelectorAll("img")];
+const z = { s: 1, x: 0, y: 0, a: 0 };
+let show = null, moving = false, chromeOn = true, turn = 0;
+function setSrc(img, id) {
+  if (!id) return img.removeAttribute("src");
+  if (img.dataset.id === id && img.getAttribute("src")) return;
+  const size = Math.min(2048, Math.ceil(Math.max(innerWidth, innerHeight) * dpr()));
+  img.dataset.id = id; img.src = `${full(id)}=s${size}-rw`;
+}
+function sharpen() {                         // full resolution only when zoomed
+  const id = list[cur], hi = new Image();
+  hi.onload = () => { if (!view.hidden && list[cur] === id) slides[1].src = hi.src; };
+  hi.src = full(id) + "=s0";
+}
+function transform() {
+  const k = Math.min(1, innerWidth / innerHeight);
+  const fit = 1 - (1 - k) * Math.abs(Math.sin(z.a * Math.PI / 180));
+  slides[1].style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s * fit}) rotate(${z.a}deg)`;
+}
+const zoom = to => gsap.to(z, { ...to, duration: .35, ease: "power2.out", onUpdate: transform, overwrite: true });
+function chrome(on) {
+  chromeOn = on;
+  gsap.to(view.querySelectorAll(".top,.bot"), { autoAlpha: on ? 1 : 0, duration: .25, overwrite: true });
+}
+const setFav = () => $("fav").classList.toggle("liked", favs.has(list[cur]));
+function go(i) {
+  cur = (i + list.length) % list.length;
+  gsap.killTweensOf(z); Object.assign(z, { s: 1, x: 0, y: 0, a: 0 }); turn = 0;
+  slides.forEach(s => { s.style.transform = ""; s.removeAttribute("src"); });
+  setSrc(slides[1], list[cur]);
+  const around = () => {
+    if (navigator.connection?.saveData) return;
+    setSrc(slides[0], list[(cur - 1 + list.length) % list.length]);
+    setSrc(slides[2], list[(cur + 1) % list.length]);
+  };
+  slides[1].onload = around;
+  slides[1].onerror = () => { slides[1].onerror = around; slides[1].src = full(list[cur]); };
+  $("count").textContent = `${cur + 1} of ${list.length}`;
+  setFav();
+  $("strip").replaceChildren(...[-3, -2, -1, 0, 1, 2, 3].map(d => {
+    const n = cur + d, b = document.createElement("button");
+    if (n < 0 || n >= list.length) { b.style.visibility = "hidden"; return b; }
+    b.appendChild(document.createElement("img")).src = thumbURL(list[n]);
+    b.className = d ? "" : "on"; b.setAttribute("aria-label", "Photo " + (n + 1));
+    b.onclick = () => go(n);
+    return b;
+  }));
+}
+function openViewer(i) {
+  gsap.killTweensOf(view);
+  view.hidden = false; document.body.style.overflow = "hidden";
+  gsap.set([view, track], { x: 0, y: 0, opacity: 1 });
+  chrome(true);
+  history.pushState({ v: 1 }, ""); go(i);
+  gsap.from(view, { opacity: 0, scale: .92, duration: .3, ease: "power2.out" });
+}
+function closeViewer() {
+  stopShow();
+  gsap.to(view, { opacity: 0, scale: .92, duration: .22, onComplete: () => {
+    view.hidden = true; document.body.style.overflow = "";
+    slides.forEach(s => s.removeAttribute("src"));
+    if (favOnly && list.some(id => !favs.has(id))) rebuild(); else render();
+    pump();
+  } });
+}
+addEventListener("popstate", () => { if (!view.hidden) closeViewer(); });
+$("back").onclick = () => history.back();
+
+function slide(dir) {
+  if (moving) return;
+  moving = true;
+  gsap.to(track, { x: -dir * view.clientWidth, duration: .28, ease: "power2.out", onComplete: () => {
+    gsap.set(track, { x: 0 }); moving = false;
+    if (!view.hidden) go(cur + dir);
+  } });
+}
+function setPlay(name) { $("play").innerHTML = `<i data-lucide="${name}"></i>`; icons(); }
+function stopShow() { if (show) { clearInterval(show); show = null; setPlay("play"); } }
+$("play").onclick = () => {
+  if (show) return stopShow();
+  setPlay("pause"); chrome(false);
+  show = setInterval(() => { if (slides[1].complete) slide(1); }, 3500);
+};
+
+// ===== Gestures: swipe, swipe down to close, pinch, double tap =====
+const pts = new Map();
+let start, lastDist = 0, lastTap = 0, tapTimer, pinched = false;
+view.onpointerdown = e => {
+  if (moving || e.target.closest(".top,.bot")) return;
+  view.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, e);
+  if (pts.size === 1) { gsap.killTweensOf(z); start = { x: e.clientX, y: e.clientY, px: z.x, py: z.y }; pinched = false; stopShow(); }
+  else { pinched = true; lastDist = 0; gsap.to([track, view], { x: 0, y: 0, opacity: 1, duration: .2 }); }
+};
+view.onpointermove = e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, e);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    if (lastDist) z.s = Math.min(5, Math.max(1, z.s * d / lastDist));
+    lastDist = d; return transform();
+  }
+  if (pinched) return;
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (z.s > 1) { z.x = start.px + dx; z.y = start.py + dy; transform(); }
+  else if (Math.abs(dx) > Math.abs(dy)) gsap.set(track, { x: dx, y: 0 });
+  else if (dy > 0) { gsap.set(track, { x: 0, y: dy }); gsap.set(view, { opacity: 1 - Math.min(dy / 500, .5) }); }
+};
+view.onpointerup = view.onpointercancel = e => {
+  if (!pts.delete(e.pointerId) || pts.size) return;
+  if (z.s === 1) { z.x = z.y = 0; transform(); }
+  if (pinched) { if (z.s > 1.5) sharpen(); return; }
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (Math.hypot(dx, dy) < 8) {
+    clearTimeout(tapTimer);
+    if (Date.now() - lastTap < 300) { const s = z.s > 1 ? 1 : 2.5; zoom({ s, x: 0, y: 0 }); if (s > 1) sharpen(); lastTap = 0; }
+    else { lastTap = Date.now(); tapTimer = setTimeout(() => chrome(!chromeOn), 300); }
+  } else if (z.s === 1) {
+    if (dy > 110 && dy > Math.abs(dx)) history.back();
+    else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) slide(dx < 0 ? 1 : -1);
+    else { gsap.to(track, { x: 0, y: 0, duration: .25 }); gsap.to(view, { opacity: 1, duration: .25 }); }
+  }
+};
+
+// ===== Actions =====
+async function download(id) {
+  const a = document.createElement("a");
+  try {
+    const r = await fetch(original(id));
+    if (!r.ok) throw new Error(r.status);
+    a.href = URL.createObjectURL(await r.blob()); a.download = id + ".jpg";
+  } catch { a.href = original(id); a.target = "_blank"; }
+  document.body.appendChild(a); a.click(); a.remove();
+  if (a.href.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$("down").onclick = () => { toast("Downloading…"); download(list[cur]); };
+$("rot").onclick = () => { turn += 90; zoom({ a: turn }); };
+$("fav").onclick = () => {
+  const id = list[cur];
+  favs.has(id) ? favs.delete(id) : favs.add(id);
+  saveFavs(); setFav(); pop($("fav").querySelector("svg"));
+};
+$("share").onclick = async () => {
+  const url = new URL(full(list[cur]), location.href).href;
+  try {
+    if (navigator.share) await navigator.share({ url });
+    else { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  } catch (e) { if (e.name !== "AbortError") prompt("Copy this link", url); }
+};
+addEventListener("keydown", e => {
+  if (view.hidden) return;
+  if (e.key === "ArrowRight") slide(1);
+  if (e.key === "ArrowLeft") slide(-1);
+  if (e.key === "Escape") history.back();
+});
+
+// ===== Start =====
+gsap.from("header > *", { y: -20, opacity: 0, duration: .5, stagger: .07, ease: "power3.out" });
+function load(ids) {
+  all = ids; rebuild(); stagger();
+}
+let cached = null;
+try { cached = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (cached?.length) load(cached);             // instant open, then refresh
+fetch(`${BASE}/files?folder_id=${encodeURIComponent(FOLDER)}`)
+  .then(r => { if (!r.ok) throw new Error("Server returned " + r.status); return r.json(); })
+  .then(data => {
+    const ids = [...new Set(data.file_ids || [])];
+    try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch {}
+    if (JSON.stringify(ids) === JSON.stringify(cached)) return;
+    if (!view.hidden) history.back();
+    load(ids);
+  })
+  .catch(e => {
+    if (cached?.length) return toast("Offline list shown");
+    $("sub").textContent = "Not loaded";
+    $("msg").textContent = `Couldn't load the file list (${e.message}). Check the server, then reload.`;
+  });
+</script>
+</body>
+</html>
