@@ -57,9 +57,23 @@ h1{font-size:28px;font-weight:800;line-height:1;white-space:nowrap}
 @keyframes spin{to{transform:rotate(360deg)}}
 #view::before{content:"";position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;border:4px solid #fff3;border-top-color:#ff5c9d;animation:spin .8s linear infinite}
 #track{position:relative}
+#lock{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#lock>svg{width:40px;height:40px;color:var(--ac)}
+#dots{display:flex;gap:16px}
+#dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ac)}
+#dots i.on{background:var(--ac)}
+#hint{font-weight:600;min-height:20px}
+#pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+#pad button{height:72px;border-radius:50%;background:var(--soft);font-size:26px;font-weight:600}
 </style>
 </head>
 <body>
+<div id="lock">
+  <i data-lucide="lock"></i>
+  <p id="hint" role="status">Enter PIN</p>
+  <div id="dots"><i></i><i></i><i></i><i></i></div>
+  <div id="pad"></div>
+</div>
 <header>
   <div class="name"><h1 id="title">Photos</h1><p id="sub"></p></div>
   <button class="ib" id="favTab" aria-label="Favourites"><i data-lucide="heart"></i></button>
@@ -106,7 +120,13 @@ const selected = new Set(), cells = new Map();
 let favs = new Set();
 try { favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]")); } catch {}
 const saveFavs = () => { try { localStorage.setItem("favs", JSON.stringify([...favs])); } catch {} };
-const icons = () => lucide.createIcons();
+// keep working if an animation or icon library is blocked
+if (!window.gsap) {
+  const to = (t, v) => { if (v.onUpdate) { Object.assign(t, v); v.onUpdate(); } if (v.onComplete) setTimeout(v.onComplete); };
+  const tl = { fromTo: () => tl, to: () => tl };
+  window.gsap = { to, from() {}, fromTo() {}, set() {}, killTweensOf() {}, timeline: () => tl, globalTimeline: { timeScale() {} } };
+}
+const icons = () => window.lucide?.createIcons();
 icons();
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) gsap.globalTimeline.timeScale(100);
 const pop = el => gsap.fromTo(el, { scale: .7 }, { scale: 1, duration: .5, ease: "back.out(3)", clearProps: "transform" });
@@ -412,6 +432,7 @@ gsap.from("header > *", { y: -20, opacity: 0, duration: .5, stagger: .07, ease: 
 function load(ids) {
   all = ids; rebuild(); stagger();
 }
+function startGallery() {
 let cached = null;
 try { cached = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (cached?.length) load(cached);             // instant open, then refresh
@@ -429,6 +450,45 @@ fetch(`${BASE}/files?folder_id=${encodeURIComponent(FOLDER)}`)
     $("sub").textContent = "Not loaded";
     $("msg").textContent = `Couldn't load the file list (${e.message}). Check the server, then reload.`;
   });
+}
+
+const PIN_HASH = "1ade942a8448f36f19ea477cb578d43ed34541d7599fb2218a287bb785706b1b";
+let pin = "", tries = 0, until = 0, unlocked = false, hiddenAt = 0;
+try { until = +localStorage.getItem("lockUntil") || 0; } catch {}
+const dots = () => [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i < pin.length));
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))]
+  .map(x => x.toString(16).padStart(2, "0")).join("");
+async function press(k) {
+  if (unlocked || pin.length === 4 && k !== "⌫") return;
+  const wait = Math.ceil((until - Date.now()) / 1000);
+  if (wait > 0) return $("hint").textContent = `Too many tries. Wait ${wait} s`;
+  pin = k === "⌫" ? pin.slice(0, -1) : pin + k;
+  $("hint").textContent = "Enter PIN"; dots();
+  if (pin.length < 4) return;
+  if (await sha(pin) === PIN_HASH) {
+    unlocked = true;
+    gsap.to($("lock"), { opacity: 0, scale: 1.1, duration: .3, onComplete: () => { $("lock").hidden = true; startGallery(); } });
+    return;
+  }
+  if (++tries >= 5) { tries = 0; until = Date.now() + 30000; try { localStorage.setItem("lockUntil", until); } catch {} }
+  $("hint").textContent = until > Date.now() ? "Too many tries. Wait 30 s" : "Wrong PIN";
+  gsap.fromTo($("dots"), { x: -12 }, { x: 0, duration: .5, ease: "elastic.out(1,.2)" });
+  pin = ""; dots();
+}
+["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(k => {
+  const b = $("pad").appendChild(document.createElement("button"));
+  b.textContent = k; b.onclick = () => press(k);
+  if (!k) b.style.visibility = "hidden";
+  if (k === "⌫") b.setAttribute("aria-label", "Delete");
+});
+addEventListener("keydown", e => {
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  if (e.key === "Backspace") press("⌫");
+});
+document.addEventListener("visibilitychange", () => {   // lock again after 1 minute away
+  if (document.hidden) hiddenAt = Date.now();
+  else if (unlocked && Date.now() - hiddenAt > 60000) location.reload();
+});
 </script>
 </body>
 </html>
