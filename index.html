@@ -4,67 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://lh3.google.com">
 <link rel="preconnect" href="https://veliho8037lanvoscom.pythonanywhere.com">
 <title>Gallery</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
-:root{--bg:#fff3f7;--fg:#3d0a25;--tile:#ffd9e7;--glass:#ffffffd9;--ac:#d6105f;--soft:#ffe3ee;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#190610;--fg:#ffe6f0;--tile:#3a1128;--glass:#2b0b1dde;--ac:#ff5c9d;--soft:#41122c}}
+:root{--bg:#000;--fg:#fff;--muted:#8e8e8e;--tile:#141414;--surface:#161616;--line:#ffffff1f;--glass:#000000d9;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--fg);font:15px Outfit,system-ui,sans-serif;padding-bottom:100px}
+body{background:var(--bg);color:var(--fg);font:15px Inter,system-ui,sans-serif;padding-bottom:100px;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-svg{width:20px;height:20px}
-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top)) 14px 12px;background:var(--glass);backdrop-filter:blur(14px)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg{width:20px;height:20px;stroke-width:1.75}
+header{position:sticky;top:0;z-index:2;background:var(--glass);border-bottom:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding-top:env(safe-area-inset-top);transition:transform .3s ease}
+header.hide{transform:translateY(-100%)}
+header.hide:has(:focus-visible){transform:none}
+.bar{display:flex;align-items:center;gap:12px;max-width:1200px;margin:auto;padding:12px 14px 12px 18px}
 .name{flex:1;min-width:0}
-h1{font-size:28px;font-weight:800;line-height:1;white-space:nowrap}
-#sub{font-size:13px;opacity:.7;margin-top:4px}
-.ib{width:44px;height:44px;border-radius:15px;background:var(--soft);flex:none}
-.ib.on{background:var(--ac);color:#fff}
+h1{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+#sub{font-size:12px;color:var(--muted);margin-top:2px}
+.tools{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px}
+.ib{width:40px;height:40px;border-radius:50%;flex:none;transition:background .2s,color .2s}
+.ib.on{background:#fff;color:#000}
+@media(hover:hover){.tools .ib:not(.on):hover{background:var(--surface)}}
 .liked svg{fill:currentColor}
-#grid{display:grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:6px;padding:6px;max-width:1200px;margin:auto}
-.cell{content-visibility:auto;aspect-ratio:1;background:var(--tile);border-radius:14px;overflow:hidden;position:relative}
+#grid{display:grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:3px;padding:3px 0;max-width:1200px;margin:auto}
+.cell{content-visibility:auto;aspect-ratio:1;background:var(--tile);border-radius:3px;overflow:hidden;position:relative}
 .cell img{width:100%;height:100%;object-fit:cover;opacity:0;transition:scale .2s}
 .cell img.ok{opacity:1}
-.cell.bad::after{content:"Tap to retry";position:absolute;inset:0;display:grid;place-items:center;font-size:12px}
-.cell.sel{box-shadow:0 0 0 3px var(--ac)}
-.cell.sel img{scale:.84;border-radius:12px}
-.cell.sel::before{content:"✓";position:absolute;z-index:1;top:6px;left:6px;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800}
-#msg{text-align:center;padding:60px 24px;font-size:17px}
-#selbar{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:420px;margin:auto;display:flex;justify-content:space-around;padding:8px;border-radius:24px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 10px 30px #0004}
-#selbar button,.acts button{min-width:70px;padding:8px;border-radius:16px;font-size:12px}
-#view{position:fixed;inset:0;z-index:5;background:#12030b;color:#fff;overflow:hidden;touch-action:none;user-select:none}
-#track{display:flex;width:300%;height:100%;margin-left:-100%}
+.cell.bad::after{content:"Tap to retry";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:var(--muted)}
+.cell.sel{box-shadow:inset 0 0 0 2px #fff}
+.cell.sel img{scale:.86;border-radius:3px}
+.cell.sel::before{content:"✓";position:absolute;z-index:1;top:6px;left:6px;width:22px;height:22px;line-height:22px;border-radius:50%;background:#fff;color:#000;font-size:13px;font-weight:700}
+#msg{text-align:center;padding:80px 24px;color:var(--muted)}
+#selbar{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:380px;margin:auto;display:flex;justify-content:space-around;padding:6px;border-radius:20px;background:#fff;color:#000;box-shadow:0 12px 40px #000c}
+#selbar button,.acts button{min-width:70px;padding:8px;border-radius:14px;font-size:11px;font-weight:500}
+#selbar button:focus-visible{outline-color:#000}
+#view{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;touch-action:none;user-select:none}
+#track{position:relative;display:flex;width:300%;height:100%;margin-left:-100%}
 .slide{width:33.3333%;height:100%;overflow:hidden}
 .slide img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .top,.bot{position:absolute;left:0;right:0}
 .top{top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 30px;background:linear-gradient(#000c,#0000)}
-.top .ib{background:#ffffff26;color:#fff}
-#count{font-weight:600}
-.bot{bottom:0;padding:30px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 40%)}
-#strip{display:flex;justify-content:center;gap:5px;height:54px;margin-bottom:10px}
-#strip button{width:36px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:#ffffff22;opacity:.55}
-#strip button.on{width:54px;opacity:1;outline:2px solid #ff5c9d}
+.top .ib{background:#00000080;border:1px solid var(--line)}
+#count{font-size:13px;font-weight:500}
+.bot{bottom:0;padding:30px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000e 40%)}
+#strip{display:flex;justify-content:center;gap:4px;height:52px;margin-bottom:12px}
+#strip button{width:34px;height:50px;flex:none;border-radius:6px;overflow:hidden;background:var(--surface);opacity:.45}
+#strip button.on{width:50px;opacity:1;outline:2px solid #fff}
 #strip img{width:100%;height:100%;object-fit:cover}
-.acts{display:flex;justify-content:space-around;max-width:460px;margin:auto;padding:4px;border-radius:24px;background:#ffffff1f;backdrop-filter:blur(12px)}
-#fav.liked{color:#ff5c9d}
-#toast{position:fixed;z-index:9;left:50%;top:80px;translate:-50% 0;padding:10px 18px;border-radius:20px;background:#d6105f;color:#fff;font-weight:600;opacity:0;pointer-events:none;white-space:nowrap}
-.spin{display:inline-block;width:44px;height:44px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--ac);animation:spin .8s linear infinite}
+.acts{display:flex;justify-content:space-around;max-width:440px;margin:auto;padding:4px;border-radius:20px;background:#161616d9;border:1px solid var(--line)}
+#toast{position:fixed;z-index:9;left:50%;top:80px;translate:-50% 0;padding:10px 18px;border-radius:999px;background:#fff;color:#000;font-size:13px;font-weight:600;opacity:0;pointer-events:none;white-space:nowrap}
+.spin{display:inline-block;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);border-top-color:#fff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-#view::before{content:"";position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;border-radius:50%;border:4px solid #fff3;border-top-color:#ff5c9d;animation:spin .8s linear infinite}
-#track{position:relative}
-#lock{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-#lock>svg{width:40px;height:40px;color:var(--ac)}
-#dots{display:flex;gap:16px}
-#dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ac)}
-#dots i.on{background:var(--ac)}
-#hint{font-weight:600;min-height:20px}
-#pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
-#pad button{height:72px;border-radius:50%;background:var(--soft);font-size:26px;font-weight:600}
+#view::before{content:"";position:absolute;left:calc(50% - 18px);top:calc(50% - 18px);width:36px;height:36px;border-radius:50%;border:2px solid var(--line);border-top-color:#fff;animation:spin .8s linear infinite}
+#lock{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+#lock>svg{width:30px;height:30px}
+#dots{display:flex;gap:18px}
+#dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid #fff}
+#dots i.on{background:#fff}
+#hint{font-weight:500;min-height:20px}
+#pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px}
+#pad button{height:72px;border-radius:50%;border:1px solid var(--line);font-size:26px;font-weight:400;transition:background .15s,color .15s}
+#pad button:active{background:#fff;color:#000}
+html.locked body>:not(#lock),html.shield body>:not(#lock){visibility:hidden!important}
 </style>
 </head>
 <body>
@@ -75,10 +81,14 @@ h1{font-size:28px;font-weight:800;line-height:1;white-space:nowrap}
   <div id="pad"></div>
 </div>
 <header>
-  <div class="name"><h1 id="title">Photos</h1><p id="sub"></p></div>
-  <button class="ib" id="favTab" aria-label="Favourites"><i data-lucide="heart"></i></button>
-  <button class="ib" id="colsBtn" aria-label="Grid size"><i data-lucide="layout-grid"></i></button>
-  <button class="ib" id="selBtn" aria-label="Select"><i data-lucide="square-check"></i></button>
+  <div class="bar">
+    <div class="name"><h1 id="title">Photos</h1><p id="sub"></p></div>
+    <div class="tools">
+      <button class="ib" id="favTab" aria-label="Favourites"><i data-lucide="heart"></i></button>
+      <button class="ib" id="colsBtn" aria-label="Grid size"><i data-lucide="layout-grid"></i></button>
+      <button class="ib" id="selBtn" aria-label="Select"><i data-lucide="square-check"></i></button>
+    </div>
+  </div>
 </header>
 <div id="grid"></div>
 <div id="msg"><span class="spin" role="status" aria-label="Loading photos"></span></div>
@@ -136,6 +146,17 @@ function toast(text) {
   gsap.timeline().fromTo($("toast"), { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .25 })
     .to($("toast"), { opacity: 0, y: -12, duration: .25 }, "+=1.4");
 }
+
+// ===== Header: hides on scroll down, returns on scroll up =====
+const header = document.querySelector("header");
+let lastY = 0;
+addEventListener("scroll", () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const y = Math.min(Math.max(scrollY, 0), max);   // ignore iOS bounce
+  if (y > 60 && Math.abs(y - lastY) < 8) return;   // ignore tiny movements
+  header.classList.toggle("hide", y > lastY && y > 60 && !selecting);
+  lastY = y;
+}, { passive: true });
 
 // ===== Thumbnails: Google resizes them, sized to the tile =====
 let cols = 5, shown = 0;
@@ -243,6 +264,7 @@ function toggle(c) {
 function setSelect(on) {
   if (on === selecting) return;
   selecting = on; $("selBtn").classList.toggle("on", on);
+  if (on) header.classList.remove("hide");
   gsap.killTweensOf($("selbar"));
   if (on) { $("selbar").hidden = false; gsap.fromTo($("selbar"), { y: 120 }, { y: 0, duration: .4, ease: "back.out(1.4)" }); }
   else {
@@ -428,7 +450,7 @@ addEventListener("keydown", e => {
 });
 
 // ===== Start =====
-gsap.from("header > *", { y: -20, opacity: 0, duration: .5, stagger: .07, ease: "power3.out" });
+gsap.from(".bar > *", { y: -12, opacity: 0, duration: .5, stagger: .07, ease: "power3.out" });
 function load(ids) {
   all = ids; rebuild(); stagger();
 }
@@ -453,7 +475,7 @@ fetch(`${BASE}/files?folder_id=${encodeURIComponent(FOLDER)}`)
 }
 
 const PIN_HASH = "1ade942a8448f36f19ea477cb578d43ed34541d7599fb2218a287bb785706b1b";
-let pin = "", tries = 0, until = 0, unlocked = false, hiddenAt = 0;
+let pin = "", tries = 0, until = 0, unlocked = false, started = false;
 try { until = +localStorage.getItem("lockUntil") || 0; } catch {}
 const dots = () => [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i < pin.length));
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))]
@@ -467,7 +489,9 @@ async function press(k) {
   if (pin.length < 4) return;
   if (await sha(pin) === PIN_HASH) {
     unlocked = true;
-    gsap.to($("lock"), { opacity: 0, scale: 1.1, duration: .3, onComplete: () => { $("lock").hidden = true; startGallery(); } });
+    setInert(false);
+    gsap.to($("lock"), { opacity: 0, scale: 1.1, duration: .3, onComplete: () => { $("lock").hidden = true; } });
+    if (!started) { started = true; startGallery(); }
     return;
   }
   if (++tries >= 5) { tries = 0; until = Date.now() + 30000; try { localStorage.setItem("lockUntil", until); } catch {} }
@@ -485,10 +509,36 @@ addEventListener("keydown", e => {
   if (/^[0-9]$/.test(e.key)) press(e.key);
   if (e.key === "Backspace") press("⌫");
 });
-document.addEventListener("visibilitychange", () => {   // lock again after 1 minute away
-  if (document.hidden) hiddenAt = Date.now();
-  else if (unlocked && Date.now() - hiddenAt > 60000) location.reload();
-});
+// ===== Lock as soon as you leave the page =====
+function setInert(on) {                      // hide and block everything behind the lock
+  document.documentElement.classList.toggle("locked", on);
+  if (!on) shield(false);
+  document.querySelectorAll("header,#grid,#view,#selbar").forEach(el => el.inert = on);
+}
+function lock() {
+  pin = ""; dots();                          // also clears a half-typed PIN
+  if (!unlocked) return;
+  unlocked = false;
+  stopShow();
+  document.activeElement?.blur();
+  setInert(true);
+  gsap.killTweensOf($("lock"));
+  $("lock").style.opacity = 1; $("lock").style.transform = "none";
+  $("lock").hidden = false;
+  $("hint").textContent = "Enter PIN";
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) lock(); });  // tab, app, screen off
+addEventListener("blur", lock);              // another window
+addEventListener("pagehide", lock);          // leaving the page
+document.addEventListener("freeze", lock);   // browser suspends the tab
+
+// Blank the content BEFORE a tab switch, while the browser can still redraw
+function shield(on) { document.documentElement.classList.toggle("shield", on); }
+document.documentElement.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") shield(true); });
+document.documentElement.addEventListener("pointerenter", () => shield(false));
+const switchKeys = ["Control", "Meta", "Alt"];
+addEventListener("keydown", e => { if (switchKeys.includes(e.key)) shield(true); });
+addEventListener("keyup", e => { if (switchKeys.includes(e.key)) shield(false); });
 </script>
 </body>
 </html>
