@@ -347,7 +347,9 @@ function openViewer(i) {
   gsap.set([view, track], { x: 0, y: 0, opacity: 1 });
   chrome(true);
   history.pushState({ v: 1 }, ""); go(i);
-  gsap.from(view, { opacity: 0, scale: .92, duration: .3, ease: "power2.out" });
+  // FIX: always finish at full size (closing leaves the viewer scaled to 92%)
+  gsap.fromTo(view, { opacity: 0, scale: .92 },
+    { opacity: 1, scale: 1, duration: .3, ease: "power2.out", clearProps: "transform" });
 }
 function closeViewer() {
   stopShow();
